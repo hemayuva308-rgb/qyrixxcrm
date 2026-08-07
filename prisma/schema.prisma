@@ -1,0 +1,261 @@
+// Quix Lead Generator CRM — Database Schema
+// Default datasource is SQLite for a zero-config local run.
+// For production, switch provider to "postgresql" and set DATABASE_URL
+// to a Postgres connection string — the schema below is Postgres-compatible.
+//
+// NOTE: SQLite does not support database-level enums, so all enum fields
+// are stored as String with validation constraints enforced at the application
+// level via Zod schemas (src/lib/validation.ts) and constants (src/lib/constants.ts).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"     
+  url      = env("DATABASE_URL")
+}
+
+// NOTE: Valid Role values: SUPER_ADMIN, ADMIN, SALES_MANAGER, LEAD_GENERATOR
+// Validation enforced in src/lib/rbac.ts and API routes
+// 
+// NOTE: Valid LeadStatus values: NEW, CONTACTED, REPLIED, INTERESTED, FOLLOW_UP, QUALIFIED,
+// HANDOVER_REQUESTED, HANDOVER_ACCEPTED, SALES_DISCUSSION, PROPOSAL_SENT, NEGOTIATION,
+// CONVERTED, LOST, NOT_INTERESTED
+// Validation enforced in src/lib/validation.ts
+//
+// NOTE: Valid Priority values: HOT, WARM, COLD
+// Validation enforced in src/lib/validation.ts
+//
+// NOTE: Valid FollowUpMethod values: CALL, WHATSAPP, INSTAGRAM, EMAIL, LINKEDIN, MEETING
+// Validation enforced in src/lib/validation.ts
+//
+// NOTE: Valid FollowUpStatus values: PENDING, DONE, SNOOZED, MISSED
+// Validation enforced in src/lib/validation.ts
+//
+// NOTE: Valid HandoverStatus values: REQUESTED, ACCEPTED, REJECTED, MORE_INFO_REQUESTED
+// Validation enforced in src/lib/validation.ts
+
+model User {
+  id            String   @id @default(cuid())
+  name          String
+  email         String   @unique
+  passwordHash  String
+  role          String   @default("LEAD_GENERATOR")
+  territoryId   String?
+  territory     Territory? @relation(fields: [territoryId], references: [id])
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  leadsOwned      Lead[]        @relation("LeadOwner")
+  leadsCreated    Lead[]        @relation("LeadCreatedBy")
+  followUps       FollowUp[]
+  notes           Note[]
+  auditLogs       AuditLog[]
+  notifications   Notification[]
+  handoversFrom   Handover[]    @relation("HandoverRequestedBy")
+  handoversTo     Handover[]    @relation("HandoverAssignedTo")
+}
+
+model Territory {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  users     User[]
+  leads     Lead[]
+}
+
+model ServiceCategory {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  services Service[]
+}
+
+model Service {
+  id          String            @id @default(cuid())
+  name        String
+  categoryId  String
+  category    ServiceCategory   @relation(fields: [categoryId], references: [id])
+  leadLinks   LeadService[]
+
+  @@unique([categoryId, name])
+}
+
+model LeadSource {
+  id    String @id @default(cuid())
+  name  String @unique
+  leads Lead[]
+}
+
+model Lead {
+  id                String     @id @default(cuid())
+  leadName          String
+  businessName      String?
+  jobTitle          String?
+  phone             String
+  whatsapp          String?
+  email             String?
+  businessType      String?
+  industry          String?
+  location          String?
+  website           String?
+  instagram         String?
+  linkedin          String?
+  facebook          String?
+
+  requirement       String?
+  painPoint         String?
+  expectedSolution  String?
+  budgetRange       String?
+  timeline          String?
+  priority          String   @default("WARM")
+  status            String @default("NEW")
+  score             Int        @default(0)
+
+  dealValue         Float?
+  closingDate       DateTime?
+
+  sourceId          String?
+  source            LeadSource? @relation(fields: [sourceId], references: [id])
+  territoryId       String?
+  territory         Territory?  @relation(fields: [territoryId], references: [id])
+
+  ownerId           String
+  owner             User        @relation("LeadOwner", fields: [ownerId], references: [id])
+  createdById       String
+  createdBy         User        @relation("LeadCreatedBy", fields: [createdById], references: [id])
+
+  isDeleted         Boolean     @default(false)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  services          LeadService[]
+  tags              LeadTag[]
+  followUps         FollowUp[]
+  notes             Note[]
+  activities        LeadActivity[]
+  handover          Handover?
+  pipeline          SalesPipeline?
+}
+
+model LeadService {
+  id      String  @id @default(cuid())
+  leadId  String
+  lead    Lead    @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  serviceId String
+  service Service @relation(fields: [serviceId], references: [id])
+
+  @@unique([leadId, serviceId])
+}
+
+model Tag {
+  id    String    @id @default(cuid())
+  name  String    @unique
+  leads LeadTag[]
+}
+
+model LeadTag {
+  id     String @id @default(cuid())
+  leadId String
+  lead   Lead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  tagId  String
+  tag    Tag    @relation(fields: [tagId], references: [id])
+
+  @@unique([leadId, tagId])
+}
+
+model FollowUp {
+  id         String   @id @default(cuid())
+  leadId     String
+  lead       Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  date       DateTime
+  method     String
+  notes      String?
+  status     String @default("PENDING")
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  leadId    String
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model LeadActivity {
+  id        String   @id @default(cuid())
+  leadId    String
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  type      String   // e.g. STATUS_CHANGE, NOTE_ADDED, FOLLOWUP_ADDED, REASSIGNED
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model Handover {
+  id                  String   @id @default(cuid())
+  leadId              String   @unique
+  lead                Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  requestedById       String
+  requestedBy         User     @relation("HandoverRequestedBy", fields: [requestedById], references: [id])
+  assignedToId        String?
+  assignedTo          User?    @relation("HandoverAssignedTo", fields: [assignedToId], references: [id])
+  conversationSummary String?
+  status              String @default("REQUESTED")
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+}
+
+model SalesPipeline {
+  id              String   @id @default(cuid())
+  leadId          String   @unique
+  lead            Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  stage           String   @default("ACCEPTED")
+  dealValue       Float?
+  closingDate     DateTime?
+  proposalStatus  String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  details   String?
+  createdAt DateTime @default(now())
+}
+
+model WebhookSource {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  externalKey String   @unique
+  createdAt   DateTime @default(now())
+}
+
+model ImportJob {
+  id         String   @id @default(cuid())
+  fileName   String
+  status     String   @default("PENDING")
+  added      Int      @default(0)
+  skipped    Int      @default(0)
+  failed     Int      @default(0)
+  createdAt  DateTime @default(now())
+}
