@@ -2,7 +2,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { TopBar } from "@/components/TopBar";
 import { StatusBadge } from "@/components/StatusBadge";
-import type { LeadStatus, Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
+import type { LeadStatus } from "@/lib/validation";
 import Link from "next/link";
 
 function scopeWhere(role: string, userId: string): Prisma.LeadWhereInput {
