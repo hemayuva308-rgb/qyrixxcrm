@@ -137,6 +137,7 @@ model Lead {
   activities        LeadActivity[]
   handover          Handover?
   pipeline          SalesPipeline?
+  payments          Payment[]
 }
 
 model LeadService {
@@ -258,4 +259,20 @@ model ImportJob {
   skipped    Int      @default(0)
   failed     Int      @default(0)
   createdAt  DateTime @default(now())
+}
+
+// Online payments made on the QYRIXX website (Razorpay), sent in by /api/inbound/website.
+// Valid status values: PAID, AUTHORIZED, FAILED, REFUNDED
+model Payment {
+  id          String   @id @default(cuid())
+  leadId      String
+  lead        Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  amount      Float    // rupees
+  currency    String   @default("INR")
+  purpose     String   // e.g. "50% project advance", "Logo", "Brand kit"
+  status      String   @default("PAID")
+  provider    String   @default("razorpay")
+  paymentRef  String   @unique // Razorpay payment id
+  orderRef    String?
+  createdAt   DateTime @default(now())
 }

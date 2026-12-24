@@ -1,5 +1,5 @@
 import { Flame, Sun, Snowflake } from "lucide-react";
-import type { Priority } from "@prisma/client";
+import type { Priority } from "@/types/enums";
 
 const META: Record<Priority, { label: string; icon: React.ElementType }> = {
   HOT: { label: "Hot", icon: Flame },

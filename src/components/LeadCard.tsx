@@ -3,7 +3,7 @@ import { Phone, MessageCircle, Trash2 } from "lucide-react";
 import { StatusBadge } from "./StatusBadge";
 import { PriorityBadge } from "./PriorityBadge";
 import { scoreLabel } from "@/lib/scoring";
-import type { LeadStatus, Priority } from "@prisma/client";
+import type { LeadStatus, Priority } from "@/types/enums";
 
 interface LeadCardProps {
   lead: {

@@ -7,7 +7,8 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { PriorityBadge } from "@/components/PriorityBadge";
 import Link from "next/link";
 import { Search, Plus } from "lucide-react";
-import type { Lead, LeadStatus } from "@prisma/client";
+import type { Lead } from "@prisma/client";
+import type { LeadStatus } from "@/types/enums";
 
 type LeadWithExtras = Lead & { serviceNames: string[]; nextFollowUp: string | null };
 

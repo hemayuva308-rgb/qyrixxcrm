@@ -1,3 +1,4 @@
+import type { Role } from "@/lib/rbac";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword, setSessionCookie } from "@/lib/auth";
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest) {
 
   await setSessionCookie({
     userId: user.id,
-    role: user.role,
+    role: user.role as Role,
     name: user.name,
     email: user.email,
   });

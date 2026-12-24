@@ -33,6 +33,7 @@ export async function GET(
       owner: { select: { id: true, name: true } },
       handover: true,
       pipeline: true,
+      payments: { orderBy: { createdAt: "desc" } },
       source: true,
       territory: true,
     },

@@ -86,6 +86,30 @@ against a real schema instead of a blank slate:
 | Notifications UI | `Notification` rows are created (e.g. on handover) but there's no notification bell dropdown yet |
 | E2E test suite (§36) | Only unit tests are included; Playwright/Cypress E2E flow is not set up |
 
+## Website leads and payments (QYRIXX website → CRM)
+
+Everything people submit on the QYRIXX website (project enquiries, call bookings, domain and
+support requests, chat questions, studio publish requests) and every online payment (50% project
+advance, Logo, Brand kit) is saved here as a lead with source **Website**.
+
+- Endpoint: `POST /api/inbound/website` (`src/app/api/inbound/website/route.ts`), protected by the
+  `x-qyrixx-key` header.
+- An existing lead is matched by payment-link reference, then phone, then email; new submissions
+  add a note to it instead of creating a duplicate.
+- Payments are stored in the `Payment` table and shown in the **Payments** section of the lead page.
+  A paid 50% advance marks the lead **Converted** and sets the deal value to twice the advance.
+- Admins and the lead owner get a notification for each submission.
+- On a lead page, **Copy payment link** makes a `…/pay?total=…&ref=<lead id>` link for the customer;
+  their payment comes back to that same lead.
+
+Setup:
+1. Run `npx prisma db push` once against the production database (adds the `Payment` table).
+2. CRM environment variables: `INBOUND_SECRET` (a long random string),
+   optional `INBOUND_OWNER_EMAIL` (who owns website leads; default: first Super Admin),
+   optional `NEXT_PUBLIC_SITE_URL` (default `https://qyrixx.vercel.app`).
+3. Website environment variables: `CRM_URL` (this CRM's address) and `CRM_INBOUND_KEY`
+   (same value as `INBOUND_SECRET`).
+
 ## 3. Tech stack
 
 - **Frontend:** Next.js 14 (App Router), TypeScript, Tailwind CSS
@@ -231,5 +255,6 @@ npm start
   a button is a convenience, not the security boundary.
 - `.env` is git-ignored; only `.env.example` (with placeholder values) is
   committed.
-#   q u i x c r m  
+#   q u i x c r m 
+ 
  

@@ -13,7 +13,7 @@ import {
   XCircle,
   Ban,
 } from "lucide-react";
-import type { LeadStatus } from "@prisma/client";
+import type { LeadStatus } from "@/types/enums";
 
 const STATUS_META: Record<
   LeadStatus,

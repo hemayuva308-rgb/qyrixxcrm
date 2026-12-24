@@ -5,7 +5,11 @@ import { useParams } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
 import { StatusBadge } from "@/components/StatusBadge";
 import { PriorityBadge } from "@/components/PriorityBadge";
-import { Phone, MessageCircle, Mail, StickyNote, ChevronDown, Send } from "lucide-react";
+import { Phone, MessageCircle, Mail, StickyNote, ChevronDown, Send, IndianRupee, Link2 } from "lucide-react";
+
+// Customers pay on the website: /pay?total=…&ref=<lead id>. The payment then lands back on this lead.
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://qyrixx.vercel.app").replace(/\/$/, "");
+const inr = (n: number) => "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 import { scoreLabel } from "@/lib/scoring";
 
 const STATUS_FLOW = [
@@ -48,6 +52,37 @@ function Row({ label, value }: { label: string; value?: string | null }) {
     <div className="flex justify-between gap-3 text-sm">
       <span className="text-grey-500">{label}</span>
       <span className="text-ink text-right">{value}</span>
+    </div>
+  );
+}
+
+/** Builds a "pay 50% advance" link for this customer, using the deal value as the quoted total. */
+function PaymentLink({ lead }: { lead: any }) {
+  const [total, setTotal] = useState<string>(lead.dealValue ? String(lead.dealValue) : "");
+  const [copied, setCopied] = useState(false);
+  const n = Number(total);
+  const q = new URLSearchParams({ total: String(n || ""), ref: lead.id, name: lead.leadName || "", phone: lead.phone && lead.phone !== "-" ? lead.phone : "", email: lead.email || "" });
+  const url = `${SITE_URL}/pay?${q.toString()}`;
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { window.prompt("Copy this link", url); }
+  };
+  return (
+    <div className="space-y-2">
+      <label className="block text-xs text-grey-600">
+        Quoted total (₹) — customer pays 50% now
+        <input className="input mt-1" inputMode="numeric" value={total} onChange={(e) => setTotal(e.target.value.replace(/[^0-9.]/g, ""))} placeholder="e.g. 40000" />
+      </label>
+      <div className="flex gap-2">
+        <button type="button" className="btn-secondary flex-1 inline-flex items-center justify-center gap-1.5" disabled={!(n >= 1000)} onClick={copy}>
+          <Link2 size={15} /> {copied ? "Link copied" : n >= 1000 ? `Copy payment link (${inr(Math.round(n / 2))})` : "Enter at least ₹1,000"}
+        </button>
+        {n >= 1000 && lead.phone && lead.phone !== "-" && (
+          <a className="btn-secondary px-3 inline-flex items-center justify-center" target="_blank" rel="noreferrer" aria-label="Send link on WhatsApp"
+            href={`https://wa.me/${(lead.whatsapp || lead.phone).replace(/\D/g, "").replace(/^(\d{10})$/, "91$1")}?text=${encodeURIComponent(`Hi ${lead.leadName}, here is the secure link to pay the 50% advance (${inr(Math.round(n / 2))}) for your project with QYRIXX: ${url}`)}`}>
+            <MessageCircle size={15} />
+          </a>
+        )}
+      </div>
     </div>
   );
 }
@@ -292,6 +327,27 @@ export default function LeadDetailPage() {
               </li>
             ))}
           </ul>
+        </Accordion>
+
+        <Accordion title={`Payments (${lead.payments?.length ?? 0})`} defaultOpen={(lead.payments?.length ?? 0) > 0}>
+          <PaymentLink lead={lead} />
+          <ul className="space-y-2 mt-3">
+            {lead.payments?.map((p: any) => (
+              <li key={p.id} className="border border-grey-200 rounded-lg p-2.5 text-xs flex items-start gap-2">
+                <IndianRupee size={14} className="mt-0.5 text-green-700" aria-hidden />
+                <div className="flex-1">
+                  <p className="text-ink font-semibold">{inr(p.amount)} · {p.purpose}</p>
+                  <p className="text-grey-500 mt-0.5">{p.status} · {p.provider} {p.paymentRef} · {new Date(p.createdAt).toLocaleString()}</p>
+                </div>
+              </li>
+            ))}
+            {!lead.payments?.length && <li className="text-xs text-grey-500">No online payments yet.</li>}
+          </ul>
+          {lead.payments?.length > 0 && (
+            <p className="text-xs text-grey-600 mt-2">
+              Total paid: <b>{inr(lead.payments.filter((p: any) => p.status === "PAID").reduce((t: number, p: any) => t + p.amount, 0))}</b>
+            </p>
+          )}
         </Accordion>
 
         <Accordion title={`Notes (${lead.notes?.length ?? 0})`}>

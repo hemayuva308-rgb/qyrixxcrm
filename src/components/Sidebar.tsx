@@ -13,7 +13,7 @@ import {
   ShieldCheck,
   LogOut,
 } from "lucide-react";
-import type { Role } from "@prisma/client";
+import type { Role } from "@/types/enums";
 
 const BASE_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },

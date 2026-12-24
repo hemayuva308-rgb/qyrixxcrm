@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 
-const PUBLIC_PATHS = ["/login", "/api/auth/login"];
+// /api/inbound is called by the QYRIXX website server; it checks its own secret key.
+const PUBLIC_PATHS = ["/login", "/api/auth/login", "/api/inbound"];
 
 function getSecretKey() {
   const secret = process.env.AUTH_SECRET || "dev-secret-change-me";
